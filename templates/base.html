@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Adaptive Data Structure Analyzer — profile, compare, and optimize data structure usage across your codebase."
+    />
+    <title>{% block title %}Adaptive DS Analyzer{% endblock %}</title>
+
+    <!-- Bootstrap + Icons + Fonts -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css"
+    />
+
+    <style>
+      /* ---------- refined variables ---------- */
+      :root {
+        --brand: #4f46e5;
+        --brand-light: #818cf8;
+        --brand-dark: #3730a3;
+        --brand-subtle: #eef2ff;
+        --surface: #ffffff;
+        --surface-muted: #f8fafc;
+        --border-subtle: #e9edf2;
+        --text-primary: #0b1a33;
+        --text-secondary: #334155;
+        --text-muted: #64748b;
+        --shadow-sm:
+          0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+        --shadow-md:
+          0 10px 30px -8px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+        --radius-card: 1rem;
+        --radius-panel: 0.75rem;
+        --transition: 0.2s ease-in-out;
+      }
+
+      /* ---------- base ---------- */
+      body {
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+        background-color: var(--surface-muted);
+        color: var(--text-primary);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      code,
+      pre,
+      .font-mono {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 0.9em;
+      }
+
+      /* ---------- navbar: refined, elevated ---------- */
+      .navbar {
+        background: linear-gradient(
+          145deg,
+          #0b1a33 0%,
+          #152a4a 100%
+        ) !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        padding: 0.75rem 0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .navbar-brand {
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: white !important;
+        font-size: 1.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .navbar-brand .bi {
+        color: #facc15;
+        font-size: 1.6rem;
+        filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.25));
+      }
+
+      .navbar-brand span {
+        background: linear-gradient(to right, #ffffff, #c7d2fe);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      /* ---------- cards & surfaces ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-sm);
+        transition:
+          box-shadow var(--transition),
+          transform var(--transition);
+      }
+
+      .card-hover:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md) !important;
+        border-color: #dce1ea;
+      }
+
+      .card-header {
+        background: transparent;
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 1.25rem 1.5rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .card-body {
+        padding: 1.5rem;
+      }
+
+      /* ---------- buttons ---------- */
+      .btn-primary {
+        background-color: var(--brand);
+        border-color: var(--brand);
+        font-weight: 500;
+        padding: 0.5rem 1.25rem;
+        border-radius: 0.6rem;
+        transition:
+          background var(--transition),
+          box-shadow var(--transition);
+      }
+      .btn-primary:hover,
+      .btn-primary:focus {
+        background-color: var(--brand-dark);
+        border-color: var(--brand-dark);
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+      }
+
+      .btn-outline-primary {
+        color: var(--brand);
+        border-color: var(--brand);
+        font-weight: 500;
+        border-radius: 0.6rem;
+      }
+      .btn-outline-primary:hover {
+        background-color: var(--brand);
+        border-color: var(--brand);
+        color: white;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+      }
+
+      .btn-ghost {
+        background: transparent;
+        border: 1px solid var(--border-subtle);
+        border-radius: 0.6rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .btn-ghost:hover {
+        background: var(--surface-muted);
+        border-color: #cbd5e1;
+      }
+
+      .text-brand {
+        color: var(--brand) !important;
+      }
+      .bg-brand-subtle {
+        background: var(--brand-subtle);
+      }
+
+      /* ---------- code panel ---------- */
+      .code-panel {
+        position: relative;
+        border-radius: var(--radius-panel);
+        overflow: hidden;
+        background: #0d1117;
+        border: 1px solid #1e293b;
+      }
+
+      .code-panel pre {
+        border-radius: 0;
+        margin: 0;
+        padding: 1.5rem 1.5rem 1.5rem 1.5rem;
+        max-height: 70vh;
+        background: transparent !important;
+        color: #e6edf3;
+      }
+
+      .code-panel pre code {
+        font-size: 0.85rem;
+        line-height: 1.6;
+      }
+
+      .copy-btn {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 5;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #b9c7d9;
+        padding: 0.3rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        backdrop-filter: blur(4px);
+        transition:
+          background var(--transition),
+          color var(--transition);
+      }
+      .copy-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: white;
+      }
+
+      /* ---------- breadcrumb / meta ---------- */
+      .breadcrumb-link {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        text-decoration: none;
+        transition: color var(--transition);
+      }
+      .breadcrumb-link:hover {
+        color: var(--brand);
+        text-decoration: underline;
+      }
+
+      .badge-soft {
+        background: var(--brand-subtle);
+        color: var(--brand-dark);
+        font-weight: 500;
+        padding: 0.35rem 0.9rem;
+        border-radius: 100px;
+        font-size: 0.75rem;
+      }
+
+      /* ---------- footer ---------- */
+      footer {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--border-subtle);
+        background: white;
+      }
+
+      /* ---------- utilities ---------- */
+      .gap-2 {
+        gap: 0.5rem;
+      }
+      .gap-3 {
+        gap: 1rem;
+      }
+      .gap-4 {
+        gap: 1.5rem;
+      }
+
+      /* ---------- responsive tweaks ---------- */
+      @media (max-width: 576px) {
+        .navbar-brand {
+          font-size: 1.2rem;
+        }
+        .card-body {
+          padding: 1.25rem;
+        }
+      }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body class="d-flex flex-column min-vh-100">
+    <!-- ========== NAVIGATION ========== -->
+    <nav class="navbar navbar-expand-lg mb-4">
+      <div class="container">
+        <a class="navbar-brand" href="/">
+          <i class="bi bi-lightning-charge-fill"></i>
+          <span>Adaptive DS Analyzer</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+          <span class="badge-soft d-none d-sm-inline-block">v2.0</span>
+          <button
+            class="navbar-toggler border-0"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarNav"
+            aria-controls="navbarNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <i class="bi bi-list fs-4 text-white"></i>
+          </button>
+        </div>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul
+            class="navbar-nav ms-auto align-items-lg-center gap-2 mt-2 mt-lg-0"
+          >
+            <li class="breadcrumb-item">
+              <a href="/" class="text-decoration-none">
+                <i class="bi bi-house-door me-1"></i>Dashboard
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ========== MAIN ========== -->
+    <main class="flex-grow-1 container py-3">
+      {% block content %}
+      <!-- example content block – replace with actual template inheritance -->
+      <div class="row g-4">
+        <!-- left column -->
+        <div class="col-lg-8">
+          <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+            <span class="badge-soft"
+              ><i class="bi bi-pin me-1"></i> Analysis</span
+            >
+            <span class="badge-soft bg-secondary bg-opacity-10 text-secondary"
+              >Python 3.12</span
+            >
+            <a href="#" class="breadcrumb-link ms-auto"
+              ><i class="bi bi-arrow-left me-1"></i>Back to overview</a
+            >
+          </div>
+
+          <!-- main card -->
+          <div class="card card-hover mb-4">
+            <div
+              class="card-header d-flex align-items-center justify-content-between"
+            >
+              <span
+                ><i class="bi bi-bar-chart-fill text-brand me-2"></i>Profile:
+                <strong>list vs. deque</strong></span
+              >
+              <span
+                class="badge bg-brand-subtle text-brand-dark rounded-pill px-3 py-1 fs-6 fw-normal"
+                >~1.2k ops</span
+              >
+            </div>
+            <div class="card-body">
+              <p class="text-secondary">
+                Performance comparison between Python's built-in list and
+                collections.deque for FIFO operations.
+              </p>
+
+              <!-- code panel -->
+              <div class="code-panel mt-3">
+                <button
+                  class="copy-btn"
+                  onclick="
+                    navigator.clipboard?.writeText(
+                      document.getElementById('codeSample').innerText,
+                    )
+                  "
+                >
+                  <i class="bi bi-clipboard me-1"></i> copy
+                </button>
+                <pre><code id="codeSample" class="language-python">from collections import deque
+import timeit
+
+def list_append_pop(n=100_000):
+    lst = []
+    for i in range(n):
+        lst.append(i)
+    for _ in range(n):
+        lst.pop(0)
+
+def deque_append_popleft(n=100_000):
+    dq = deque()
+    for i in range(n):
+        dq.append(i)
+    for _ in range(n):
+        dq.popleft()
+
+# results: list: 4.2s, deque: 0.08s</code></pre>
+              </div>
+
+              <div class="d-flex flex-wrap gap-3 mt-4">
+                <button class="btn btn-primary">
+                  <i class="bi bi-play-fill me-1"></i> Run benchmark
+                </button>
+                <button class="btn btn-outline-primary">
+                  <i class="bi bi-file-spreadsheet me-1"></i> Export
+                </button>
+                <button class="btn btn-ghost">
+                  <i class="bi bi-share me-1"></i> Share
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- additional insight card -->
+          <div class="card">
+            <div class="card-header bg-transparent">
+              <i class="bi bi-lightbulb text-brand me-2"></i> Insight
+            </div>
+            <div class="card-body">
+              <p class="mb-0 text-secondary">
+                Using <code>deque</code> for queue-like patterns reduces time
+                complexity from O(n) to O(1). Consider replacing
+                <code>list.pop(0)</code> in hot paths.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- right sidebar -->
+        <div class="col-lg-4">
+          <div class="card card-hover">
+            <div class="card-header">Summary</div>
+            <div class="card-body">
+              <ul class="list-unstyled mb-0">
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                  <span class="text-secondary">Data structures</span>
+                  <strong>4</strong>
+                </li>
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                  <span class="text-secondary">Operations</span>
+                  <strong>1,245</strong>
+                </li>
+                <li class="d-flex justify-content-between py-2 border-bottom">
+                  <span class="text-secondary">Recommendations</span>
+                  <span class="badge bg-success-subtle text-success">3</span>
+                </li>
+                <li class="d-flex justify-content-between py-2">
+                  <span class="text-secondary">Last run</span>
+                  <span class="font-mono text-muted">12s ago</span>
+                </li>
+              </ul>
+              <div class="mt-3 pt-2 border-top">
+                <a href="#" class="btn btn-outline-primary w-100"
+                  ><i class="bi bi-diagram-3 me-1"></i> Compare all</a
+                >
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-4 bg-brand-subtle border-0">
+            <div class="card-body">
+              <div class="d-flex gap-3 align-items-center">
+                <i class="bi bi-info-circle-fill text-brand fs-4"></i>
+                <div>
+                  <p class="fw-semibold mb-0">Pro tip</p>
+                  <p class="small text-secondary mb-0">
+                    Use the <span class="fw-medium">—optimize</span> flag to get
+                    real-time suggestions.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endblock %}
+    </main>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="text-center py-4 mt-5">
+      <div
+        class="container d-flex flex-wrap justify-content-center align-items-center gap-3"
+      >
+        <span>&copy; 2026 Adaptive DS Analyzer. All rights reserved.</span>
+        <span class="d-none d-sm-inline text-muted">|</span>
+        <span class="text-muted"
+          >Built by <strong class="text-brand">Hashir</strong></span
+        >
+        </span>
+      </div>
+    </footer>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- highlight.js for syntax highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/highlight.min.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        // apply highlight to all code blocks
+        document.querySelectorAll("pre code").forEach((block) => {
+          hljs.highlightElement(block);
+        });
+      });
+
+      // optional: copy feedback
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
+          const original = this.innerHTML;
+          this.innerHTML = '<i class="bi bi-check-lg me-1"></i> copied';
+          setTimeout(() => {
+            this.innerHTML = original;
+          }, 1800);
+        });
+      });
+    </script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

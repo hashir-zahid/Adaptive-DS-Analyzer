@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Generated Code · {{ file_info.path }} · Adaptive DS Analyzer{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mt-2 mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="/" class="text-decoration-none">
+                    <i class="bi bi-house-door me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="/project/{{ project._id }}" class="text-decoration-none">
+                    {{ project.name }}
+                </a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="/project/{{ project._id }}/version/{{ version.version_number }}" class="text-decoration-none">
+                    Version V{{ version.version_number }}
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">
+                <i class="bi bi-magic me-1"></i>Generated Code
+            </li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-success bg-opacity-10 rounded-3 p-3">
+                    <i class="bi bi-code-square text-success fs-2"></i>
+                </div>
+                <div>
+                    <h2 class="fw-bold mb-1">
+                        <i class="bi bi-magic text-success me-2"></i>Generated Replacement
+                    </h2>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="text-secondary">
+                            <i class="bi bi-file-code me-1"></i>{{ file_info.path }}
+                        </span>
+                        <span class="text-secondary">|</span>
+                        <span class="text-secondary">
+                            <i class="bi bi-folder2 me-1"></i>{{ project.name }}
+                        </span>
+                        <span class="text-secondary">|</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border-0">
+                            <i class="bi bi-tag me-1"></i>Version V{{ version.version_number }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print
+            </button>
+        </div>
+    </div>
+
+    <!-- Info Alert -->
+    <div class="alert alert-success border-0 shadow-sm d-flex align-items-start gap-3 mb-4">
+        <i class="bi bi-info-circle-fill fs-4 mt-1"></i>
+        <div>
+            <strong class="d-block mb-1">Preview Only</strong>
+            <p class="mb-0">This code is generated for <strong>{{ file_info.path }}</strong> using the recommended data structure: 
+            <span class="badge bg-success fs-6">{{ file_info.recommended }}</span></p>
+            <small class="text-secondary">This is a preview and does not overwrite the uploaded file. Review and test before implementation.</small>
+        </div>
+    </div>
+
+    <!-- Code Display -->
+    <div class="card border-0 shadow-lg">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-file-code text-primary"></i>
+                <span class="fw-semibold">{{ file_info.path }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success bg-opacity-10 text-success border-0">
+                    <i class="bi bi-star-fill me-1"></i>Recommended
+                </span>
+                <span class="badge bg-info bg-opacity-10 text-info border-0">
+                    <i class="bi bi-clock me-1"></i>{{ file_info.time_complexity or 'O(1)' }}
+                </span>
+                <button class="btn btn-sm btn-primary d-flex align-items-center gap-1" onclick="copyCode()" title="Copy code">
+                    <i class="bi bi-clipboard"></i>
+                    <span>Copy</span>
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="position-relative">
+                <!-- Language Badge -->
+                <div class="position-absolute top-0 end-0 m-3">
+                    <span class="badge bg-light text-secondary border">
+                        <i class="bi bi-code-slash me-1"></i>{{ version.detected_language or 'Unknown' }}
+                    </span>
+                </div>
+                <pre class="mb-0 p-4 overflow-auto" style="max-height: 600px; background: #f8f9fa; font-size: 0.875rem; line-height: 1.7; border-radius: 0;"><code id="codeContent">{{ generated_code }}</code></pre>
+            </div>
+        </div>
+        <div class="card-footer bg-white text-secondary d-flex justify-content-between align-items-center border-top">
+            <span>
+                <i class="bi bi-info-circle me-1"></i>
+                {{ generated_code|linecount }} lines • Generated on {{ version.created_at.strftime('%B %d, %Y at %H:%M') if version.created_at else 'Recently' }}
+            </span>
+            <span>
+                <i class="bi bi-download me-1"></i>
+                <a href="#" onclick="downloadCode()" class="text-decoration-none text-primary">Download</a>
+            </span>
+        </div>
+    </div>
+
+    <!-- Additional Info -->
+    <div class="row g-3 mt-3">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-2">
+                        <i class="bi bi-lightbulb text-warning me-2"></i>Why This Structure?
+                    </h6>
+                    <p class="text-secondary small mb-0">{{ file_info.rationale or 'This data structure was selected based on the detected operations and workload profile.' }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-2">
+                        <i class="bi bi-arrow-left-right text-info me-2"></i>Alternatives Considered
+                    </h6>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for alt in file_info.alternatives or ['Array', 'Linked List', 'Hash Table'] %}
+                        <span class="badge bg-light text-secondary border">{{ alt }}</span>
+                        {% endfor %}
+                    </div>
+                    <small class="text-secondary d-block mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Battle Arena benchmarks determined this as the optimal choice.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .breadcrumb-item a {
+        color: var(--bs-primary);
+        transition: color 0.2s;
+    }
+    .breadcrumb-item a:hover {
+        color: var(--bs-primary-dark);
+    }
+    pre code {
+        font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        color: #212529;
+    }
+    .card-header {
+        border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
+    }
+    .btn-primary:active {
+        transform: translateY(0);
+    }
+    .btn-primary.copied {
+        background: linear-gradient(135deg, #198754 0%, #157347 100%);
+    }
+    @media print {
+        .btn, .breadcrumb, .alert {
+            display: none !important;
+        }
+        .card {
+            border: 1px solid #ddd !important;
+            box-shadow: none !important;
+        }
+        .card-header {
+            background: #f8f9fa !important;
+            color: #000 !important;
+        }
+        pre {
+            background: #f8f9fa !important;
+            color: #000 !important;
+        }
+    }
+    
+    /* Toast notification */
+    .toast-copy {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: #198754;
+        color: white;
+        padding: 14px 28px;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        display: none;
+        align-items: center;
+        gap: 12px;
+        font-weight: 500;
+        z-index: 9999;
+        animation: slideUp 0.4s ease;
+        font-size: 1rem;
+    }
+    
+    .toast-copy i {
+        font-size: 1.4rem;
+    }
+    
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px) scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+</style>
+
+<!-- Toast Notification -->
+<div class="toast-copy" id="copyToast">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Code copied to clipboard!</span>
+</div>
+
+<script>
+    // Copy code to clipboard with toast notification
+    function copyCode() {
+        const codeElement = document.getElementById('codeContent');
+        const code = codeElement.textContent;
+        const btn = document.querySelector('.btn-primary');
+        
+        navigator.clipboard.writeText(code).then(() => {
+            // Show toast
+            const toast = document.getElementById('copyToast');
+            toast.style.display = 'flex';
+            
+            // Button feedback
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check-circle"></i><span>Copied!</span>';
+            btn.classList.add('copied');
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('copied');
+            }, 2500);
+        }).catch(() => {
+            // Fallback for older browsers
+            const textArea = document.createElement('textarea');
+            textArea.value = code;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            
+            const toast = document.getElementById('copyToast');
+            toast.style.display = 'flex';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2500);
+        });
+    }
+
+    // Download code as file
+    function downloadCode() {
+        const code = document.getElementById('codeContent').textContent;
+        const filename = '{{ file_info.path.split('/')[-1] }}';
+        const blob = new Blob([code], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function(e) {
+        // Ctrl+C to copy when focused on code
+        if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
+            const codeElement = document.getElementById('codeContent');
+            if (document.activeElement === codeElement || document.activeElement?.closest('pre')) {
+                e.preventDefault();
+                copyCode();
+            }
+        }
+    });
+
+    // Click on code to select all
+    document.querySelector('pre code')?.addEventListener('click', function() {
+        const range = document.createRange();
+        range.selectNodeContents(this);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    });
+</script>
+{% endblock %}

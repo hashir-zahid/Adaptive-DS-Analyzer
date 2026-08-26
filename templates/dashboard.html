@@ -1,0 +1,698 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Adaptive DS Analyzer{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header Section -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-4 border-bottom">
+        <div>
+            <h2 class="fw-semibold mb-1">
+                <i class="bi bi-grid-3x3-gap-fill me-2"></i>Dashboard
+            </h2>
+            <p class="text-secondary mb-0">Manage and monitor all your analyzed projects in one place.</p>
+        </div>
+        <button class="btn btn-primary px-4 d-flex align-items-center gap-2" 
+                data-bs-toggle="modal" data-bs-target="#createProjectModal">
+            <i class="bi bi-plus-circle"></i> New Project
+        </button>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="row mb-4">
+        <div class="col-md-8 col-lg-6">
+            <div class="input-group search-group">
+                <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" 
+                       id="projectSearch" 
+                       class="form-control" 
+                       placeholder="Search projects by name or description..."
+                       aria-label="Search projects">
+                <button class="btn btn-primary" type="button" id="searchProjects">
+                    Search
+                </button>
+                <button class="btn btn-outline-secondary" type="button" id="clearSearch">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div id="searchInfo" class="mt-2">
+                <small class="text-secondary" id="searchCount"></small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Projects Grid -->
+    <div class="row g-4" id="projectsGrid">
+        {% for project in projects %}
+        <div class="col-xl-3 col-lg-4 col-md-6 project-card" 
+             data-name="{{ project.name|lower }}" 
+             data-description="{{ (project.description or '')|lower }}"
+             data-language="{{ (project.language or 'unknown')|lower }}">
+            <div class="card project-tile h-100">
+                <div class="card-body position-relative p-4">
+                    <!-- Delete Button -->
+                    <button type="button"
+                            class="btn btn-sm delete-btn position-absolute top-0 end-0 m-2 rounded-circle p-1"
+                            style="width: 30px; height: 30px;"
+                            title="Delete project"
+                            data-bs-toggle="modal"
+                            data-bs-target="#deleteProjectModal"
+                            data-project-id="{{ project._id }}"
+                            data-project-name="{{ project.name }}">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+
+                    <!-- Project Icon -->
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="icon-tile">
+                            <i class="bi bi-folder2-open"></i>
+                        </div>
+                        <div class="overflow-hidden">
+                            <h5 class="card-title fw-semibold mb-0 text-truncate project-name">{{ project.name }}</h5>
+                            <small class="text-secondary">
+                                <i class="bi bi-clock me-1"></i>
+                                {{ project.created_at.strftime('%b %d, %Y') if project.created_at else 'Recently' }}
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <p class="card-text text-secondary small mb-3 project-description">
+                        {{ project.description or 'No description provided.' }}
+                    </p>
+
+                    <!-- Metadata -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <!-- Language Display -->
+                        {% if project.language %}
+                        <span class="badge tag-badge">
+                            <i class="bi bi-code me-1"></i>{{ project.language }}
+                        </span>
+                        {% else %}
+                        <span class="badge tag-badge-muted">
+                            <i class="bi bi-question-circle me-1"></i>Unknown
+                        </span>
+                        {% endif %}
+                        
+                        <!-- Versions Count -->
+                        <span class="badge tag-badge-muted">
+                            <i class="bi bi-tag me-1"></i>{{ project.versions|length or 0 }} version{% if project.versions|length != 1 %}s{% endif %}
+                        </span>
+                    </div>
+
+                    <!-- Recommendation Badge -->
+                    {% if project.latest_recommendation %}
+                    <div class="recommend-note py-1 px-2 mb-3 d-flex align-items-center gap-2 small">
+                        <i class="bi bi-star-fill"></i>
+                        <span class="fw-semibold">Recommends: {{ project.latest_recommendation }}</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Action Button -->
+                    <a href="/project/{{ project._id }}" 
+                       class="btn btn-outline-primary w-100 d-flex align-items-center justify-content-center gap-2">
+                        <span>Open Project</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Empty State -->
+        <div class="col-12" id="emptyState">
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-inboxes text-secondary" style="font-size: 3.5rem;"></i>
+                </div>
+                <h5 class="fw-semibold text-secondary mb-2">No projects created yet</h5>
+                <p class="text-secondary mb-4">Get started by creating your first project and uploading source code for analysis.</p>
+                <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+                    <i class="bi bi-plus-circle me-2"></i>Create Your First Project
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- No Results Message -->
+    <div class="col-12 d-none" id="noResults">
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="bi bi-search text-secondary" style="font-size: 3rem;"></i>
+            </div>
+            <h5 class="fw-semibold text-secondary mb-2">No matching projects found</h5>
+            <p class="text-secondary">Try adjusting your search terms or clear the search to see all projects.</p>
+            <button class="btn btn-outline-secondary" id="clearSearchBtn">
+                <i class="bi bi-arrow-counterclockwise me-2"></i>Clear Search
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Project Modal -->
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header danger-header">
+                <h5 class="modal-title d-flex align-items-center gap-2 fw-semibold">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex gap-3 mb-3">
+                    <i class="bi bi-trash3 text-danger fs-1"></i>
+                    <div>
+                        <p class="mb-1">You are about to delete <strong id="deleteProjectName" class="text-danger"></strong>.</p>
+                        <p class="text-secondary small mb-0">All versions, analyses, and benchmark results will be permanently removed.</p>
+                    </div>
+                </div>
+                <div class="warning-note mb-0">
+                    <i class="bi bi-info-circle me-2"></i>
+                    This action is irreversible. Please confirm before proceeding.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteProjectForm" method="POST">
+                    <button type="submit" class="btn btn-danger d-flex align-items-center gap-2">
+                        <i class="bi bi-trash3"></i> Permanently Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create Project Modal with Drag & Drop -->
+<div class="modal fade" id="createProjectModal" tabindex="-1" aria-labelledby="createProjectModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-semibold" id="createProjectModalLabel">
+                    <i class="bi bi-plus-circle text-primary me-2"></i>Create New Project
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form action="/project/create" method="POST" enctype="multipart/form-data" id="createProjectForm">
+                    <div class="mb-3">
+                        <label for="projectName" class="form-label fw-semibold">Project Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="projectName" name="name" placeholder="Enter project name" required>
+                        <div class="form-text">e.g., E-Commerce Platform, Hospital Management System</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="projectDescription" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="projectDescription" name="description" rows="2" placeholder="Brief description of your application"></textarea>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Source Code <span class="text-danger">*</span></label>
+                        
+                        <!-- Dropzone with Drag & Drop -->
+                        <div class="dropzone-wrapper">
+                            <div class="dropzone" id="createDropzone">
+                                <input type="file" name="file" accept=".zip" class="d-none" id="createFileInput" required>
+                                <label for="createFileInput" class="d-block cursor-pointer" id="createDropzoneLabel">
+                                    <div class="dropzone-icon mb-3">
+                                        <i class="bi bi-cloud-upload"></i>
+                                    </div>
+                                    <p class="mb-1 fw-semibold" id="createDropzoneText">Click to upload or drag and drop</p>
+                                    <small class="text-secondary">ZIP archive only (max 50MB)</small>
+                                </label>
+                                
+                                <!-- File Preview -->
+                                <div id="createFilePreview" class="mt-3 d-none">
+                                    <div class="file-preview-row">
+                                        <div class="file-preview-icon">
+                                            <i class="bi bi-file-zip"></i>
+                                        </div>
+                                        <div class="text-start">
+                                            <div class="fw-semibold" id="createFileNameDisplay">file.zip</div>
+                                            <small class="text-secondary" id="createFileSizeDisplay">0 KB</small>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle ms-2" id="createRemoveFileBtn" title="Remove file">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Upload a ZIP file containing your project's source code.
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4 d-flex align-items-center gap-2" id="createSubmitBtn" disabled>
+                    <i class="bi bi-rocket-takeoff"></i> Initialize Project (V1)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --ink: #1a2233;
+        --ink-secondary: #5b6472;
+        --line: #e3e6ec;
+        --surface: #ffffff;
+        --surface-muted: #f6f7f9;
+        --brand: #2c4a6e;
+        --brand-dark: #1f374f;
+        --accent: #3f7d5b;
+    }
+
+    h2.fw-semibold i,
+    .section-heading i {
+        color: var(--brand);
+    }
+
+    .icon-tile {
+        width: 46px;
+        height: 46px;
+        border-radius: 10px;
+        background: var(--surface-muted);
+        border: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--brand);
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .btn-primary {
+        background: var(--brand);
+        border: 1px solid var(--brand);
+        font-weight: 500;
+    }
+    .btn-primary:hover,
+    .btn-primary:active {
+        background: var(--brand-dark);
+        border-color: var(--brand-dark);
+    }
+    .btn-outline-primary {
+        color: var(--brand);
+        border-color: var(--brand);
+    }
+    .btn-outline-primary:hover {
+        background: var(--brand);
+        border-color: var(--brand);
+    }
+    .btn-outline-secondary {
+        color: var(--ink-secondary);
+        border-color: var(--line);
+    }
+    .btn-outline-secondary:hover {
+        background: var(--surface-muted);
+        color: var(--ink);
+        border-color: var(--line);
+    }
+
+    /* Search bar */
+    .search-group .input-group-text {
+        background: var(--surface);
+        border-color: var(--line);
+        color: var(--ink-secondary);
+    }
+    .search-group .form-control {
+        border-color: var(--line);
+    }
+    .search-group .form-control:focus {
+        box-shadow: none;
+        border-color: var(--brand);
+    }
+    #searchInfo {
+        min-height: 24px;
+    }
+
+    /* Project tiles */
+    .project-tile {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        transition: border-color 0.15s ease;
+    }
+    .project-tile:hover {
+        border-color: #c7cedb;
+    }
+    .project-card {
+        transition: opacity 0.15s ease;
+    }
+    .project-card.hidden {
+        display: none;
+    }
+    .project-card.fade-in {
+        animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .delete-btn {
+        color: var(--ink-secondary);
+        border: 1px solid var(--line);
+        background: var(--surface);
+    }
+    .delete-btn:hover {
+        color: #b3261e;
+        border-color: #f1c1bd;
+        background: #fdf1f0;
+    }
+
+    /* Badges */
+    .tag-badge {
+        background: rgba(44, 74, 110, 0.08);
+        color: var(--brand);
+        border: 1px solid rgba(44, 74, 110, 0.2);
+        font-weight: 500;
+    }
+    .tag-badge-muted {
+        background: var(--surface-muted);
+        color: var(--ink-secondary);
+        border: 1px solid var(--line);
+        font-weight: 500;
+    }
+    .recommend-note {
+        background: rgba(63, 125, 91, 0.08);
+        border: 1px solid rgba(63, 125, 91, 0.2);
+        border-radius: 6px;
+        color: var(--accent);
+    }
+    .recommend-note i {
+        color: var(--accent);
+    }
+
+    /* Modals */
+    .modal-content {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+    }
+    .modal-header,
+    .modal-footer {
+        border-color: var(--line);
+    }
+    .danger-header {
+        background: #b3261e;
+        color: #fff;
+        border-color: #b3261e;
+    }
+    .warning-note {
+        background: #fdf6e8;
+        border: 1px solid #f0e0b0;
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        color: #7a5c12;
+    }
+
+    /* Dropzone */
+    .dropzone {
+        border: 1.5px dashed var(--line);
+        border-radius: 8px;
+        padding: 2.5rem;
+        text-align: center;
+        background: var(--surface-muted);
+        min-height: 170px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone:hover {
+        border-color: var(--brand);
+    }
+    .dropzone.dragover {
+        border-color: var(--brand);
+        background: rgba(44, 74, 110, 0.05);
+    }
+    .dropzone.dropped {
+        border-color: var(--accent);
+        border-style: solid;
+        background: rgba(63, 125, 91, 0.04);
+    }
+    .dropzone-icon i {
+        font-size: 2.4rem;
+        color: var(--ink-secondary);
+    }
+    .dropzone.dropped .dropzone-icon i {
+        color: var(--accent);
+    }
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .file-preview-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+    }
+    .file-preview-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        background: rgba(63, 125, 91, 0.1);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Delete modal handler
+    const deleteProjectModal = document.getElementById('deleteProjectModal');
+    if (deleteProjectModal) deleteProjectModal.addEventListener('show.bs.modal', (event) => {
+        const trigger = event.relatedTarget;
+        const projectId = trigger.getAttribute('data-project-id');
+        const projectName = trigger.getAttribute('data-project-name');
+        document.getElementById('deleteProjectName').textContent = projectName;
+        document.getElementById('deleteProjectForm').action = `/project/${projectId}/delete`;
+    });
+
+    // Search functionality
+    const searchInput = document.getElementById('projectSearch');
+    const searchButton = document.getElementById('searchProjects');
+    const clearBtn = document.getElementById('clearSearch');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const projectCards = document.querySelectorAll('.project-card');
+    const noResults = document.getElementById('noResults');
+    const emptyState = document.getElementById('emptyState');
+    const searchCount = document.getElementById('searchCount');
+    let searchTimeout;
+
+    function filterProjects() {
+        const query = searchInput.value.toLowerCase().trim();
+        let visibleCount = 0;
+
+        projectCards.forEach((card, index) => {
+            const name = card.dataset.name || '';
+            const description = card.dataset.description || '';
+
+            const match = name.includes(query) || description.includes(query);
+            
+            if (match) {
+                card.classList.remove('hidden');
+                card.style.animationDelay = `${index * 0.05}s`;
+                card.classList.add('fade-in');
+                visibleCount++;
+            } else {
+                card.classList.add('hidden');
+                card.classList.remove('fade-in');
+            }
+        });
+
+        if (query) {
+            searchCount.textContent = `Showing ${visibleCount} of ${projectCards.length} projects`;
+            searchCount.classList.remove('d-none');
+        } else {
+            searchCount.textContent = '';
+            searchCount.classList.add('d-none');
+        }
+
+        if (projectCards.length > 0) {
+            if (visibleCount === 0) {
+                noResults.classList.remove('d-none');
+            } else {
+                noResults.classList.add('d-none');
+            }
+        }
+
+        if (projectCards.length > 0 && emptyState) {
+            emptyState.classList.add('d-none');
+        }
+    }
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(filterProjects, 200);
+    });
+    searchButton.addEventListener('click', filterProjects);
+
+    function clearSearch() {
+        searchInput.value = '';
+        filterProjects();
+        searchInput.focus();
+    }
+
+    clearBtn.addEventListener('click', clearSearch);
+    if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', clearSearch);
+    }
+
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            clearSearch();
+        }
+    });
+
+    if (projectCards.length > 0 && emptyState) {
+        emptyState.classList.add('d-none');
+    }
+    filterProjects();
+
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+        }
+    });
+
+    // Drag & Drop for Create Project Modal
+    (function() {
+        const dropzone = document.getElementById('createDropzone');
+        const fileInput = document.getElementById('createFileInput');
+        const filePreview = document.getElementById('createFilePreview');
+        const fileNameDisplay = document.getElementById('createFileNameDisplay');
+        const fileSizeDisplay = document.getElementById('createFileSizeDisplay');
+        const dropzoneText = document.getElementById('createDropzoneText');
+        const removeFileBtn = document.getElementById('createRemoveFileBtn');
+        const submitBtn = document.getElementById('createSubmitBtn');
+        const form = document.getElementById('createProjectForm');
+        let selectedFile = null;
+
+        // Drag events
+        dropzone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.add('dragover');
+        });
+
+        dropzone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+        });
+
+        dropzone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (validateFile(file)) {
+                    handleFileSelect(file);
+                }
+            }
+        });
+
+        // Click to upload
+        fileInput.addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                if (validateFile(file)) {
+                    handleFileSelect(file);
+                }
+            }
+        });
+
+        // Validate file
+        function validateFile(file) {
+            const validTypes = ['application/zip', 'application/x-zip-compressed'];
+            if (!validTypes.includes(file.type) && !file.name.endsWith('.zip')) {
+                alert('Please upload a valid ZIP file.');
+                return false;
+            }
+            if (file.size > 50 * 1024 * 1024) {
+                alert('File size exceeds 50MB limit.');
+                return false;
+            }
+            return true;
+        }
+
+        // Handle file selection
+        function handleFileSelect(file) {
+            selectedFile = file;
+            dropzone.classList.add('dropped');
+            dropzoneText.textContent = 'File ready to upload';
+            
+            fileNameDisplay.textContent = file.name;
+            const sizeInKB = (file.size / 1024).toFixed(1);
+            if (sizeInKB > 1024) {
+                fileSizeDisplay.textContent = (sizeInKB / 1024).toFixed(1) + ' MB';
+            } else {
+                fileSizeDisplay.textContent = sizeInKB + ' KB';
+            }
+            filePreview.classList.remove('d-none');
+            
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
+            
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-rocket-takeoff"></i> Initialize Project (V1)';
+        }
+
+        // Remove file
+        removeFileBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            selectedFile = null;
+            fileInput.value = '';
+            filePreview.classList.add('d-none');
+            dropzone.classList.remove('dropped');
+            dropzoneText.textContent = 'Click to upload or drag and drop';
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-rocket-takeoff"></i> Initialize Project (V1)';
+        });
+
+        // Submit form
+        submitBtn.addEventListener('click', function() {
+            if (selectedFile) {
+                this.disabled = true;
+                this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Creating Project...';
+                form.submit();
+            }
+        });
+
+        // Reset modal state when closed
+        document.getElementById('createProjectModal').addEventListener('hidden.bs.modal', function() {
+            fileInput.value = '';
+            filePreview.classList.add('d-none');
+            dropzone.classList.remove('dropped');
+            dropzoneText.textContent = 'Click to upload or drag and drop';
+            selectedFile = null;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-rocket-takeoff"></i> Initialize Project (V1)';
+        });
+    })();
+</script>
+{% endblock %}
